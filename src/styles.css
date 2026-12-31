@@ -1,0 +1,77 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/unbounded";
+@import "@fontsource-variable/onest";
+@theme inline {
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --font-show: "Unbounded Variable", "Onest Variable", sans-serif;
+  --color-background: var(--bg-b); --color-foreground: #fff;
+  --color-primary: var(--accent); --color-primary-foreground: var(--accent-ink);
+  --color-ring: #fff; --color-input: rgb(255 255 255 / .3); --color-border: rgb(255 255 255 / .18);
+  --color-accent: rgb(255 255 255 / .14); --color-accent-foreground: #fff;
+  --color-secondary: rgb(255 255 255 / .14); --color-secondary-foreground: #fff;
+  --color-muted-foreground: rgb(255 255 255 / .72); --color-destructive: #e5173f;
+  --color-gold: #ffc83d; --color-xred: #e5173f; --color-plum: #1a0b45; --color-night: #0b1038;
+  --color-show: var(--accent); --color-ink: var(--accent-ink);
+  --animate-ripple: ripple var(--duration, 2s) ease calc(var(--i, 0) * .2s) infinite;
+  --animate-shine: shine var(--duration) infinite linear;
+}
+@keyframes ripple { 0%, 100% { transform: translate(-50%, -50%) scale(1) } 50% { transform: translate(-50%, -50%) scale(.9) } }
+@keyframes shine { 0% { background-position: 0% 0% } 50% { background-position: 100% 100% } to { background-position: 0% 0% } }
+
+:root { --foreground: #fff; --accent: #ffc83d; --accent-ink: #2a0f52; --bg-a: #3b1382; --bg-b: #14083a; }
+/* Her kategorinin kendi dünyası */
+[data-r="1"] { --bg-a: #4a18b0; --bg-b: #17073f; --accent: #ffc83d; --accent-ink: #2d0b63 }
+[data-r="2"] { --bg-a: #0a4fae; --bg-b: #06103a; --accent: #5fe0ff; --accent-ink: #052048 }
+[data-r="3"] { --bg-a: #a81a78; --bg-b: #300838; --accent: #ffd0ec; --accent-ink: #5a0b45 }
+[data-r="4"] { --bg-a: #c4152f; --bg-b: #3a061c; --accent: #ffb52b; --accent-ink: #4a0a12 }
+[data-r="5"] { --bg-a: #07806b; --bg-b: #03242d; --accent: #8dffc8; --accent-ink: #033b34 }
+[data-r="6"] { --bg-a: #232a4a; --bg-b: #05070f; --accent: #ff4a5c; --accent-ink: #fff }
+[data-r="7"] { --bg-a: #35206f; --bg-b: #100a30; --accent: #ffffff; --accent-ink: #25104f }
+[data-r="8"] { --bg-a: #8a5a00; --bg-b: #1c0838; --accent: #ffd65a; --accent-ink: #3b1c00 }
+
+* { -webkit-tap-highlight-color: transparent }
+html, body, #root { height: 100%; overscroll-behavior: none }
+body { margin: 0; background: #14083a; color: #fff; font-family: var(--font-sans); -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none }
+input, textarea { user-select: text; -webkit-user-select: text; font-size: max(16px, 1em) }
+button { touch-action: manipulation }
+.stage { position: relative; height: 100dvh; overflow: hidden; isolation: isolate; background: radial-gradient(120% 75% at 50% 0%, var(--bg-a), var(--bg-b) 78%); transition: background .4s }
+.scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain }
+.show { font-family: var(--font-show); font-weight: 800; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance }
+.pt-safe { padding-top: max(10px, env(safe-area-inset-top)) } .pb-safe { padding-bottom: max(14px, env(safe-area-inset-bottom)) }
+
+/* Kalın oyun tuşu: basınca çöker */
+.key { --k: var(--accent); --e: color-mix(in oklab, var(--k) 62%, #000); background: var(--k); color: var(--ki, var(--accent-ink)); box-shadow: 0 6px 0 var(--e); border-radius: 20px; transition: transform .08s, box-shadow .08s; font-weight: 700 }
+.key:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--e) }
+.key:disabled { opacity: 1 }
+
+/* Sahne arkaları */
+.bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none }
+.bg i { position: absolute; display: block }
+.rays { left: 50%; top: 24%; width: 190vmax; height: 190vmax; margin: -95vmax; opacity: .11; background: repeating-conic-gradient(var(--accent) 0 9deg, transparent 9deg 18deg); mask: radial-gradient(#000, transparent 60%); -webkit-mask: radial-gradient(#000, transparent 60%); animation: spin 90s linear infinite }
+.lens { width: 58vmin; height: 58vmin; border-radius: 50%; border: 10px solid rgb(255 255 255 / .16); background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / .2), rgb(95 224 255 / .07) 60%); animation: lens 16s ease-in-out infinite alternate }
+.lens::after { content: ""; position: absolute; width: 14px; height: 60%; left: 88%; top: 82%; background: rgb(255 255 255 / .16); border-radius: 8px; rotate: -45deg; transform-origin: top }
+@keyframes lens { 0% { transform: translate(-15vw, 12vh) } 50% { transform: translate(55vw, 40vh) } 100% { transform: translate(5vw, 68vh) } }
+.bub { border-radius: 50% 50% 50% 12%; background: rgb(255 255 255 / .08); animation: bub 7s ease-in-out infinite alternate }
+@keyframes bub { to { transform: translateY(-40px) rotate(14deg) scale(1.12) } }
+.spot { width: 46vw; height: 130vh; top: -12vh; background: linear-gradient(rgb(255 214 130 / .34), transparent 78%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); transform-origin: 50% 0; animation: spot 6s ease-in-out infinite alternate }
+@keyframes spot { from { transform: rotate(-20deg) } to { transform: rotate(20deg) } }
+.let { font: 800 64px var(--font-show); font-style: normal; color: rgb(255 255 255 / .09); animation: let 14s linear infinite }
+@keyframes let { from { transform: translateY(-20vh) rotate(-20deg) } to { transform: translateY(115vh) rotate(40deg) } }
+.radar { left: 50%; top: 40%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: conic-gradient(rgb(255 74 92 / .3), transparent 50deg); animation: spin 7s linear infinite }
+.rings { inset: 0; background: repeating-radial-gradient(circle at 50% 40%, transparent 0 58px, rgb(255 255 255 / .05) 58px 60px) }
+.half-tr { inset: 0; background: #b3112f; clip-path: polygon(0 0, 100% 0, 0 62%); opacity: .55; animation: half 7s ease-in-out infinite alternate }
+.half-ru { inset: 0; background: #1450b8; clip-path: polygon(100% 38%, 100% 100%, 0 100%); opacity: .55; animation: half 7s ease-in-out infinite alternate-reverse }
+@keyframes half { to { transform: scale(1.12) } }
+.snow { width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .5; animation: snow linear infinite }
+@keyframes snow { from { transform: translate(0, -5vh) } to { transform: translate(6vw, 105vh) } }
+
+/* İki dilin iki kumaşı: İznik yıldızı ve kar kristali */
+.cloth-tr { background-color: #c2142f; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.16' stroke-width='1.5'%3E%3Crect x='12' y='12' width='20' height='20'/%3E%3Crect x='12' y='12' width='20' height='20' transform='rotate(45 22 22)'/%3E%3C/g%3E%3C/svg%3E") }
+.cloth-ru { background-color: #1652bf; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg stroke='%23fff' stroke-opacity='.18' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M22 9v26M10.7 15.5l22.6 13M33.3 15.5l-22.6 13M22 13l-3-3M22 13l3-3M22 31l-3 3M22 31l3 3'/%3E%3C/g%3E%3C/svg%3E") }
+
+.urgent { animation: urgent .5s ease-in-out infinite alternate }
+@keyframes urgent { to { transform: scale(1.09) } }
+.edge { position: absolute; inset: 0; z-index: 30; pointer-events: none; box-shadow: inset 0 0 0 5px #ff3b52, inset 0 0 70px rgb(255 40 70 / .55); animation: edge 1s ease-out infinite }
+@keyframes edge { from { opacity: 1 } to { opacity: .15 } }
+@media (prefers-reduced-motion: reduce) { .bg i, .urgent, .edge { animation: none !important } }
