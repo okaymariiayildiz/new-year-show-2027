@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
 import { Check, Copy, Crown, LogOut, Menu, Pause, Play, Share2, SkipForward, Volume2, VolumeX, WifiOff, X } from "lucide-react";
@@ -85,7 +85,6 @@ const Midnight = () => (
   <svg viewBox="0 0 220 220" className="w-[min(58vw,30vh)]" aria-hidden>
     <circle cx="110" cy="110" r="98" fill="#e5173f" /><circle cx="110" cy="110" r="80" fill="#14092f" />
     {Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2 - Math.PI / 2; return <motion.circle key={i} cx={110 + 89 * Math.cos(a)} cy={110 + 89 * Math.sin(a)} r="5.5" fill="#ffc83d" animate={{ opacity: [1, 0.25, 1] }} transition={{ duration: 1.4, repeat: Infinity, delay: (i % 2) * 0.7 }} />; })}
-    <text x="110" y="62" textAnchor="middle" fill="#ffc83d" fontSize="24" fontWeight="800" fontFamily="var(--font-show)">12</text>
     <motion.path d="M110 110V72" stroke="#fff" strokeWidth="9" strokeLinecap="round" style={{ transformOrigin: "110px 110px" }} initial={{ rotate: -60 }} animate={{ rotate: -2 }} transition={{ duration: 2.2, ease: "easeOut" }} />
     <motion.path d="M110 110V50" stroke="#ffc83d" strokeWidth="6" strokeLinecap="round" style={{ transformOrigin: "110px 110px" }} initial={{ rotate: -390 }} animate={{ rotate: -14 }} transition={{ duration: 2.2, ease: "easeOut" }} />
     <circle cx="110" cy="110" r="9" fill="#fff" />
@@ -144,7 +143,7 @@ function Game({ v, act, t, session }: { v: View; act: Act; t: T; session: Sessio
   // Kelime turunda ekran aynı kalır (klavye kapanmasın); soru ve sonucu aynı sahnede geçer.
   const key = ["letter", "word"].includes(s.k) ? "w" + s.n : ["mc", "mcR"].includes(s.k) ? "q" + s.r + s.src + s.n : s.i;
   return (
-    <Ctx.Provider value={{ v, s, me, act, t, who }}>
+    <>
       <header className="flex items-center gap-2.5 px-3 pb-1">
         <Face p={me} size={46} />
         <div className="min-w-0 flex-1 leading-tight"><p className="show text-[23px] text-gold"><NumberTicker value={me.score} className="tracking-tight text-gold" /></p><p className="truncate text-sm font-semibold text-white/80">{s.k === "end" ? me.name : t(`${place}. sıra`, `${place}-е место`)}{s.of ? ` · ${s.n}/${s.of}` : ""}</p></div>
@@ -154,13 +153,20 @@ function Game({ v, act, t, session }: { v: View; act: Act; t: T; session: Sessio
       </header>
       <div className="relative flex min-h-0 flex-1 flex-col">
         <AnimatePresence mode="popLayout" initial={false}>
-          <motion.main key={key} className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]" initial={{ x: "100%", rotate: 3 }} animate={{ x: 0, rotate: 0 }} exit={{ x: "-100%", rotate: -3, transition: { duration: 0.22 } }} transition={{ type: "spring", stiffness: 260, damping: 28 }}>{screen()}</motion.main>
+          <motion.main key={key} className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]" initial={{ x: "100%", rotate: 3 }} animate={{ x: 0, rotate: 0 }} exit={{ x: "-100%", rotate: -3, transition: { duration: 0.22 } }} transition={{ type: "spring", stiffness: 260, damping: 28 }}>{/* Sağlayıcı içeride: çıkan ekran kendi adımının verisiyle kalır */}<Ctx.Provider value={{ v, s, me, act, t, who }}><Guard retry={t("Ekranı yenile", "Обновить экран")}>{screen()}</Guard></Ctx.Provider></motion.main>
         </AnimatePresence>
       </div>
       <ScorePop score={me.score} />
       {v.paused && <div className="absolute inset-0 z-40 grid place-content-center justify-items-center gap-5 bg-plum/90 p-6 text-center"><Pause className="size-20 fill-gold text-gold" /><p className="show text-3xl">{t("Mola", "Пауза")}</p>{me.host ? <Key tone="gold" onClick={() => void act("resume")}><Play className="fill-current" />{t("Devam et", "Продолжить")}</Key> : <p className="text-xl">{t("Yönetici oyunu birazdan sürdürecek.", "Ведущий скоро продолжит игру.")}</p>}</div>}
-    </Ctx.Provider>
+    </>
   );
+}
+/** Bir ekran hata verirse oyun kapanmasın; sonraki adımda kendiliğinden düzelir. */
+class Guard extends Component<{ children: ReactNode; retry: string }, { bad: boolean }> {
+  state = { bad: false };
+  static getDerivedStateFromError() { return { bad: true }; }
+  componentDidCatch(e: Error) { console.error("ekran hatası", e.message); }
+  render() { return this.state.bad ? <div className="m-auto px-6"><Key tone="gold" onClick={() => this.setState({ bad: false })}>{this.props.retry}</Key></div> : this.props.children; }
 }
 function GameMenu({ v, me, act, t }: { v: View; me: P; act: Act; t: T }) {
   const [open, setOpen] = useState(false), s = v.step!;

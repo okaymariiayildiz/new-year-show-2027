@@ -11,8 +11,8 @@ import { burst, Cloth, Crew, Face, Gain, GainRow, Key, Options, ROUNDS, SUBS, us
 import { play, speak } from "./sound";
 import { audioUrl, serverNow } from "./game";
 
-const Body = ({ children, center }: { children: ReactNode; center?: boolean }) => <div className={cn("scroll flex min-h-0 flex-1 flex-col px-4 pt-3 pb-6", center && "justify-center")}>{children}</div>;
-const Q = ({ children, big }: { children: ReactNode; big?: boolean }) => <h1 className={cn("show my-auto py-5 text-center", big ? "text-[34px]" : typeof children === "string" && children.length > 70 ? "text-[24px]" : "text-[29px]")}>{children}</h1>;
+const Body = ({ children, center, tight }: { children: ReactNode; center?: boolean; tight?: boolean }) => <div className={cn(tight && "tight", "scroll flex min-h-0 flex-1 flex-col px-4 pt-3 pb-6", center && "justify-center")}>{children}</div>;
+const Q = ({ children, big }: { children: ReactNode; big?: boolean }) => <h1 className={cn("show my-auto py-5 text-center", big ? "text-[34px]" : typeof children === "string" && children.length > 70 ? "text-[25px]" : "text-[32px]")}>{children}</h1>;
 const Note = ({ children }: { children: ReactNode }) => <p className="py-3 text-center text-lg text-white/80">{children}</p>;
 /** Bir adımda tek gönderim; sunucu yanıtlayana kadar seçimi hemen göster */
 function useSend() {
@@ -50,7 +50,7 @@ export function Choice() {
         </div>
       ) : <Q>{s.q}</Q>}
       <Options items={s.o} picked={picked} ok={rev ? s.ok : undefined} onPick={(o) => void send({ o })} />
-      {rev ? <><GainRow gains={s.gains} fast={s.fast} />{picked === null && <Note>{t("Bu soruyu kaçırdın", "Ты не успел ответить")}</Note>}</> : <Crew />}
+      {rev ? <GainRow gains={s.gains} fast={s.fast} /> : <Crew />}
     </Body>
   );
 }
@@ -96,14 +96,14 @@ export function Free() {
   );
 }
 
-function PhraseCard({ p, listen = true }: { p: { from: "tr" | "ru"; text: string; read: string }; listen?: boolean }) {
-  const { t } = useG(), [on, setOn] = useState<"" | "n" | "s">("");
+function PhraseCard({ p, listen = true, compact }: { p: { from: "tr" | "ru"; text: string; read: string }; listen?: boolean; compact?: boolean }) {
+  const { t, v } = useG(), [on, setOn] = useState<"" | "n" | "s">("");
   const say = (slow: boolean) => { setOn(slow ? "s" : "n"); speak(p.text, p.from, slow, () => setOn("")); };
   return (
     <Cloth lang={p.from}>
       <p className="pb-2 text-base font-semibold text-white/85">{p.from === "tr" ? t("Türkçe söyle", "Скажи по-турецки") : t("Rusça söyle", "Скажи по-русски")}</p>
-      <p className="show text-[27px] leading-tight" lang={p.from}>{p.text}</p>
-      <p className="mt-3 rounded-2xl bg-black/25 px-3.5 py-2.5 text-[19px] leading-snug"><span className="block text-sm text-white/75">{t("Böyle okunur", "Читается так")}</span>{p.read}</p>
+      <p className={cn("show leading-tight", compact ? "text-[22px]" : "text-[27px]")} lang={p.from}>{p.text}</p>
+      {p.from !== v.lang && <p className={cn("rounded-2xl bg-black/25 px-3.5 leading-snug", compact ? "mt-2 py-1.5 text-[17px]" : "mt-3 py-2.5 text-[19px]")}><span className="block text-sm text-white/75">{t("Böyle okunur", "Читается так")}</span>{p.read}</p>}
       {listen && <div className="mt-3 grid grid-cols-[1fr_auto] gap-2.5">
         <button onClick={() => say(false)} className={cn("flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-white text-lg font-bold text-plum active:scale-95", on === "n" && "animate-pulse")}><Volume2 className="size-6" />{t("Örneği dinle", "Послушать")}</button>
         <button onClick={() => say(true)} className={cn("flex min-h-14 items-center gap-2 rounded-2xl bg-white/25 px-4 text-lg font-bold active:scale-95", on === "s" && "animate-pulse")}><Snail className="size-6" />{t("Yavaş", "Медленно")}</button>
@@ -114,17 +114,17 @@ function PhraseCard({ p, listen = true }: { p: { from: "tr" | "ru"; text: string
 
 export function Turn() {
   const { s, t, v, who } = useG(), { mine, send } = useSend(), me = s.actor === v.me, a = who(s.actor), twist = s.src === "twist";
-  const what = twist ? <PhraseCard p={s.phrase} listen={me && s.k === "prep"} /> : <motion.div key={s.text} initial={{ rotateX: 90, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} className="show rounded-[28px] bg-white p-6 text-center text-[27px] text-[#4a0a12]">{s.text}</motion.div>;
+  const what = twist ? <PhraseCard p={s.phrase} listen={me && s.k === "prep"} compact /> : <motion.div key={s.text} initial={{ rotateX: 90, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} className="show rounded-[28px] bg-white p-6 text-center text-[27px] text-[#4a0a12]">{s.text}</motion.div>;
   const top = (
-    <div className="flex items-center justify-center gap-3 pb-5">
-      <motion.div animate={s.k === "act" ? { rotate: [-5, 5, -5] } : {}} transition={{ repeat: Infinity, duration: 0.9 }}><Face p={a} size={72} /></motion.div>
-      <div><p className="show text-[27px]">{me ? t("Sıra sende!", "Твой ход!") : a.name}</p><p className="text-lg text-white/80">{s.k === "prep" ? t("Hazırlanıyor", "Готовится") : s.k === "act" ? (twist ? t("3 kez söylüyor", "Говорит 3 раза") : t("Sahnede", "На сцене")) : s.k === "vote" ? t("Karar zamanı", "Время решать") : t("Sonuç", "Результат")}</p></div>
+    <div className=cn("flex items-center justify-center gap-3", twist ? "pb-3" : "pb-5")>
+      <motion.div animate={s.k === "act" ? { rotate: [-5, 5, -5] } : {}} transition={{ repeat: Infinity, duration: 0.9 }}><Face p={a} size={twist ? 58 : 72} /></motion.div>
+      <div><p className="show text-[27px]">{me ? (s.k === "prep" || s.k === "act" ? t("Sıra sende!", "Твой ход!") : t("Sahne senindi", "Ты выступил")) : a.name}</p><p className="text-lg text-white/80">{s.k === "prep" ? t("Hazırlanıyor", "Готовится") : s.k === "act" ? (twist ? t("3 kez söylüyor", "Говорит 3 раза") : t("Sahnede", "На сцене")) : s.k === "vote" ? t("Karar zamanı", "Время решать") : t("Sonuç", "Результат")}</p></div>
     </div>
   );
   return (
-    <Body>
+    <Body tight>
       <div className="my-auto">{top}{what}</div>
-      <div className="grid gap-3 pt-5">
+      <div className="grid gap-3 pt-4">
         {s.k === "prep" && (me ? <>
           <Key tone="gold" onClick={() => void send({ go: true })}><Play className="fill-current" />{t("Hazırım, başla", "Готов, начать")}</Key>
           {s.canPass && <Key tone="ghost" onClick={() => void send({ pass: true })}><RotateCcw />{t("Pas geç, başka görev ver (1 hak)", "Пас, дать другое задание (1 раз)")}</Key>}
@@ -226,11 +226,11 @@ export function Agent() {
 export function Proverb() {
   const { s, t, v } = useG(), { mine, send } = useSend(), rd = v.lang;
   const head = (
-    <Cloth lang={s.from} className="my-auto">
+    <Cloth lang={s.from} className="my-auto p-4">
       <p className="pb-1.5 text-base font-semibold text-white/85">{s.from === "tr" ? t("Türk atasözü", "Турецкая пословица") : t("Rus atasözü", "Русская пословица")}</p>
-      <p className="show text-[26px]" lang={s.from}>{s.start} {s.k === "provA" ? <span className="inline-block w-20 border-b-4 border-dashed border-white/80 align-baseline">&nbsp;</span> : <span className="text-gold">{s.end}</span>}</p>
-      <p className="pt-2 text-[17px] text-white/85">{s.startRead}{s.k === "provR" ? " " + s.endRead : ""}</p>
-      <p className="mt-2.5 rounded-xl bg-black/25 px-3 py-2 text-[17px]">{s.startLit}{s.k !== "provA" ? " " + s.endLit : " …"}</p>
+      <p className="show text-[23px]" lang={s.from}>{s.begin} {s.k === "provA" ? <span className="inline-block w-20 border-b-4 border-dashed border-white/80 align-baseline">&nbsp;</span> : <span className="text-gold">{s.rest}</span>}</p>
+      <p className="pt-1.5 text-[16px] text-white/85">{s.startRead}{s.k === "provR" ? " " + s.endRead : ""}</p>
+      <p className="mt-2 rounded-xl bg-black/25 px-3 py-1.5 text-[17px]">{s.startLit}{s.k !== "provA" ? " " + s.endLit : " …"}</p>
     </Cloth>
   );
   if (s.k === "provR") return (
@@ -240,8 +240,8 @@ export function Proverb() {
     </div><GainRow gains={s.gains} /></Body>
   );
   return (
-    <Body>{head}
-      <h1 className="show py-4 text-center text-[21px]">{s.k === "provA" ? t("Nasıl devam eder?", "Какое продолжение?") : t("Ne anlama geliyor?", "Что это значит?")}</h1>
+    <Body tight>{head}
+      <h1 className="show py-3 text-center text-[21px]">{s.k === "provA" ? t("Nasıl devam eder?", "Какое продолжение?") : t("Ne anlama geliyor?", "Что это значит?")}</h1>
       <Options small picked={mine?.o ?? null} onPick={(o) => void send({ o })} items={s.o.map((o: { t: string; read?: string; lit?: string }) => <><span>{o.t}</span>{o.lit && <span className="block text-[15px] leading-snug font-medium opacity-80">{o.read !== o.t ? o.read + " · " : ""}{o.lit}</span>}</>)} />
       <Crew /></Body>
   );
@@ -261,7 +261,7 @@ function Wave({ an }: { an: AnalyserNode | null }) {
     };
     draw(); return () => cancelAnimationFrame(raf);
   }, [an]);
-  return <canvas ref={ref} className="h-20 w-full" />;
+  return <canvas ref={ref} className="h-14 w-full" />;
 }
 function Player({ src, dark }: { src: string; dark?: boolean }) {
   const { t } = useG(), a = useRef<HTMLAudioElement>(null), [on, setOn] = useState(false), [p, setP] = useState(0);
@@ -309,21 +309,21 @@ export function Recorder({ token }: { token: string }) {
   };
   const shared = s.rec?.shared;
   return (
-    <Body>
-      <PhraseCard p={s.phrase} />
-      <div className="relative mt-4 flex flex-1 flex-col justify-end overflow-hidden rounded-[28px] bg-black/35 p-4">
+    <Body tight>
+      <PhraseCard p={s.phrase} compact />
+      <div className="relative mt-3 flex flex-1 shrink-0 flex-col justify-end rounded-[28px] bg-black/35 p-3.5">
         {shared ? <div className="my-auto grid justify-items-center gap-3 text-center"><motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="grid size-20 place-items-center rounded-full bg-[#19c37d]"><Check className="size-11" strokeWidth={3} /></motion.span><p className="show text-2xl">{t("Kaydın paylaşıldı", "Запись отправлена")}</p><Note>{t("Diğerleri kaydediyor…", "Остальные записывают…")}</Note></div>
         : st === "have" || st === "up" ? <div className="my-auto grid gap-3">
             <Player src={url} dark />
             <Key tone="gold" disabled={st === "up"} onClick={() => void act("share", { step: s.i })}><Share2 />{st === "up" ? t("Yükleniyor…", "Загрузка…") : t("Diğerleriyle paylaş", "Поделиться со всеми")}</Key>
             <Key tone="ghost" onClick={() => { void act("delrec", { step: s.i }); setUrl(""); setSt("idle"); }}><Trash2 />{t("Sil ve yeniden kaydet", "Удалить и записать заново")}</Key>
             <p className="text-center text-[15px] text-white/75">{t("Paylaşmadıkça kimse duyamaz. Tur bitince kayıtlar silinir.", "Пока не поделишься, никто не услышит. После тура записи удаляются.")}</p></div>
-        : <div className="my-auto grid justify-items-center gap-3 text-center">
+        : <div className="my-auto grid justify-items-center gap-2 text-center">
             <Wave an={an} />
-            <p className="show text-[26px] tabular-nums" aria-live="off">{st === "rec" ? `0:${String(Math.floor(sec)).padStart(2, "0")}` : t("Sıra sesinde", "Твой голос")}{st === "rec" && <span className="text-white/55"> / 0:{LIMIT}</span>}</p>
+            <p className="show text-[26px] tabular-nums" aria-live="off">{`0:${String(Math.floor(st === "rec" ? sec : 0)).padStart(2, "0")}`}<span className="text-white/60"> / 0:{LIMIT}</span></p>
             <div className="relative grid place-items-center">
-              {st === "rec" && <div className="absolute size-40"><Ripple mainCircleSize={118} numCircles={3} mainCircleOpacity={0.4} className="mask-none" /></div>}
-              <button aria-label={st === "rec" ? t("Kaydı bitir", "Остановить запись") : t("Kayda başla", "Начать запись")} disabled={st === "ask"} onClick={() => (st === "rec" ? rec.current?.stop() : void begin())} className="relative grid size-28 place-items-center rounded-full border-[7px] border-white bg-xred transition-transform active:scale-90 disabled:opacity-60">{st === "rec" ? <Square className="size-11 fill-white" /> : <Mic className="size-13" />}</button>
+              {st === "rec" && <div className="absolute size-32"><Ripple mainCircleSize={100} numCircles={2} mainCircleOpacity={0.4} className="mask-none" /></div>}
+              <button aria-label={st === "rec" ? t("Kaydı bitir", "Остановить запись") : t("Kayda başla", "Начать запись")} disabled={st === "ask"} onClick={() => (st === "rec" ? rec.current?.stop() : void begin())} className="relative grid size-24 place-items-center rounded-full border-[6px] border-white bg-xred transition-transform active:scale-90 disabled:opacity-60">{st === "rec" ? <Square className="size-11 fill-white" /> : <Mic className="size-13" />}</button>
             </div>
             <p className="text-lg">{st === "rec" ? t("Bitince dokun", "Нажми, когда закончишь") : st === "ask" ? t("Mikrofon izni ver", "Разреши микрофон") : t("Dokun ve cümleyi söyle", "Нажми и скажи фразу")}</p>
             {err && <p role="alert" className="rounded-2xl bg-xred/80 p-3 text-base">{err}</p>}
@@ -336,16 +336,16 @@ export function Recorder({ token }: { token: string }) {
 }
 function Scale({ label, max, val, set }: { label: string; max: number; val: number | null; set: (n: number) => void }) {
   const opts = max === 10 ? [0, 2, 4, 6, 8, 10] : [0, 1, 2, 3, 4, 5];
-  return <div><p className="flex justify-between pb-1.5 text-lg font-bold">{label}<span className="text-gold">{val ?? "–"} / {max}</span></p><div className="grid grid-cols-6 gap-1.5">{opts.map((n) => <button key={n} aria-pressed={val === n} onClick={() => { play("tap"); set(n); }} className={cn("show h-14 rounded-2xl text-xl active:scale-95", val !== null && n <= val ? "bg-gold text-plum" : "bg-white/18")}>{n}</button>)}</div></div>;
+  return <div><p className="flex justify-between pb-1 text-lg font-bold">{label}<span className="text-gold">{val ?? "–"} / {max}</span></p><div className="grid grid-cols-6 gap-1.5">{opts.map((n) => <button key={n} aria-pressed={val === n} onClick={() => { play("tap"); set(n); }} className={cn("show h-12 rounded-2xl text-xl active:scale-95", val !== null && n <= val ? "bg-gold text-plum" : "bg-white/18")}>{n}</button>)}</div></div>;
 }
 export function Rate({ token }: { token: string }) {
   const { s, t, v, who } = useG(), { mine, send } = useSend(), [url, setUrl] = useState(""), [p, setP] = useState<number | null>(null), [f, setF] = useState<number | null>(null), [c, setC] = useState<number | null>(null), me = s.actor === v.me;
   useEffect(() => { let u = "", dead = false; void audioUrl(token, s.rec).then((x) => { if (dead) URL.revokeObjectURL(x); else { u = x; setUrl(x); } }).catch(() => {}); return () => { dead = true; if (u) URL.revokeObjectURL(u); }; }, [s.rec, token]);
   return (
-    <Body>
+    <Body tight>
       <div className="flex items-center gap-3 pb-3"><Face p={who(s.actor)} size={56} /><div><p className="show text-2xl">{who(s.actor).name}</p><p className="text-lg text-white/80">{s.phrase.from === "tr" ? t("Türkçe söylüyor", "говорит по-турецки") : t("Rusça söylüyor", "говорит по-русски")}</p></div></div>
-      <Cloth lang={s.phrase.from} className="p-4"><p className="show pb-3 text-xl">{s.phrase.text}</p>{url ? <Player src={url} dark /> : <p className="p-4">{t("Kayıt geliyor…", "Запись загружается…")}</p>}</Cloth>
-      {me ? <div className="my-auto"><Note>{t("Bu senin kaydın. Arkadaşların puanlıyor.", "Это твоя запись. Друзья ставят оценки.")}</Note></div> : mine ? <div className="my-auto"><Note>{t("Puanın alındı", "Оценка принята")}</Note></div> : <div className="grid gap-3.5 pt-4">
+      <Cloth lang={s.phrase.from} className="p-3.5"><p className="show pb-2.5 text-lg">{s.phrase.text}</p>{url ? <Player src={url} dark /> : <p className="p-4">{t("Kayıt geliyor…", "Запись загружается…")}</p>}</Cloth>
+      {me ? <div className="my-auto"><Note>{t("Bu senin kaydın. Arkadaşların puanlıyor.", "Это твоя запись. Друзья ставят оценки.")}</Note></div> : mine ? <div className="my-auto"><Note>{t("Puanın alındı", "Оценка принята")}</Note></div> : <div className="grid gap-2.5 pt-3">
         <Scale label={t("Telaffuz", "Произношение")} max={10} val={p} set={setP} /><Scale label={t("Akıcılık", "Беглость")} max={5} val={f} set={setF} /><Scale label={t("Cümleyi tamamladı", "Фраза целиком")} max={5} val={c} set={setC} />
         <Key tone="gold" disabled={p === null || f === null || c === null} className={cn((p === null || f === null || c === null) && "opacity-50")} onClick={() => void send({ p, f, t: c })}>{t("Puanı ver", "Поставить оценку")}{p !== null && f !== null && c !== null ? `: ${p + f + c}` : ""}</Key></div>}
       <Crew />
@@ -367,8 +367,8 @@ export function Board() {
       <h1 className="show pt-1 pb-4 text-center text-[31px]">{t("Puan durumu", "Таблица очков")}</h1>
       <div className="my-auto grid gap-2">{list.map((p, i) => (
         <motion.div layout key={p.id} transition={{ type: "spring", stiffness: 170, damping: 22 }} className={cn("relative flex min-h-[58px] items-center gap-3 overflow-hidden rounded-2xl bg-black/35 px-3", p.id === v.me && "ring-3 ring-white")}>
-          <motion.div className={cn("absolute inset-y-0 left-0", i === 0 ? "bg-gold/45" : "bg-white/13")} initial={{ width: 0 }} animate={{ width: (val(p) / top) * 100 + "%" }} transition={{ duration: 0.8 }} />
-          <span className="show relative w-6 text-center text-xl">{i + 1}</span><Face p={p} size={42} /><span className="relative flex-1 truncate text-xl font-bold">{p.name}</span><span className="relative"><Gain n={s.gains[p.id]} /></span><NumberTicker key={String(now)} startValue={p.score - (s.gains[p.id] ?? 0)} value={val(p)} className="show relative min-w-14 text-right text-[22px] tracking-tight text-white" />
+          <motion.div className={cn("absolute inset-y-0 left-0", val(p) > 0 && val(p) === val(list[0]) ? "bg-gold/45" : "bg-white/13")} initial={{ width: 0 }} animate={{ width: (val(p) / top) * 100 + "%" }} transition={{ duration: 0.8 }} />
+          <span className="show relative w-6 text-center text-xl">{list.filter((x) => val(x) > val(p)).length + 1}</span><Face p={p} size={42} /><span className="relative flex-1 truncate text-xl font-bold">{p.name}</span><span className="relative"><Gain n={s.gains[p.id]} /></span><NumberTicker key={String(now)} startValue={p.score - (s.gains[p.id] ?? 0)} value={val(p)} className="show relative min-w-14 text-right text-[22px] tracking-tight text-white" />
         </motion.div>))}</div>
       {me.host && <div className="pt-5"><Key onClick={() => void act("skip", { step: s.i })}>{t("Devam et", "Дальше")}<ChevronRight /></Key></div>}
     </Body>

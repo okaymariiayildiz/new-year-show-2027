@@ -84,8 +84,8 @@ export function Crew() {
   const { v, s, t } = useG();
   const done = v.players.filter((p) => s.done.includes(p.id)).length;
   return (
-    <div className="flex items-center justify-center gap-1.5 pt-3" aria-label={t(`${done} kişi tamam`, `Готово: ${done}`)}>
-      {v.players.map((p) => { const ok = s.done.includes(p.id); return <motion.div key={p.id} animate={ok ? { y: [0, -9, 0] } : {}} transition={{ duration: 0.35 }}><Face p={p} size={34} dim={!ok} /></motion.div>; })}
+    <div className="crew grid h-[84px] shrink-0 grid-cols-7 content-start justify-items-center pt-3" aria-label={t(`${done} kişi tamam`, `Готово: ${done}`)}>
+      {v.players.map((p) => { const ok = s.done.includes(p.id); return <motion.div key={p.id} animate={ok ? { y: [0, -9, 0] } : {}} transition={{ duration: 0.35 }}><Face p={p} size={40} dim={!ok} /></motion.div>; })}
     </div>
   );
 }
@@ -157,8 +157,8 @@ export const Gain = ({ n }: { n?: number }) => (n ? <motion.span initial={{ scal
 /** Kim kaç puan aldı */
 export function GainRow({ gains, fast }: { gains: Record<string, number>; fast?: string | null }) {
   const { v } = useG();
-  return <div className="flex flex-wrap justify-center gap-x-2.5 gap-y-3 pt-4">{v.players.map((p) => <div key={p.id} className="grid w-11 justify-items-center gap-1"><Face p={p} size={42} dim={!gains[p.id]} badge={fast === p.id ? <span className="absolute -top-2 -right-2 text-lg">⚡</span> : null} /><span className={cn("text-sm font-bold", gains[p.id] ? "text-gold" : "text-white/40")}>{gains[p.id] ? "+" + gains[p.id] : "0"}</span></div>)}</div>;
+  return <div className="grid h-[84px] shrink-0 grid-cols-7 content-start justify-items-center pt-3">{v.players.map((p) => <div key={p.id} className="grid justify-items-center gap-1"><Face p={p} size={40} dim={!gains[p.id]} badge={fast === p.id ? <span className="absolute -top-2 -right-2 text-lg">⚡</span> : null} /><span className={cn("text-sm font-bold", gains[p.id] ? "text-gold" : "text-white/40")}>{gains[p.id] ? "+" + gains[p.id] : "0"}</span></div>)}</div>;
 }
 export const Cloth = ({ lang, children, className }: { lang: Lang; children: ReactNode; className?: string }) => (
-  <div className={cn("relative overflow-hidden rounded-[26px] p-5 shadow-[0_10px_30px_rgb(0_0_0/.35)]", lang === "tr" ? "cloth-tr" : "cloth-ru", className)}>{children}</div>
+  <div className={cn("relative shrink-0 overflow-hidden rounded-[26px] p-5 shadow-[0_10px_30px_rgb(0_0_0/.35)]", lang === "tr" ? "cloth-tr" : "cloth-ru", className)}>{children}</div>
 );

@@ -28,10 +28,10 @@ export function buildPlan(players: Player[]): Step[] {
   const p: Step[] = [];
   const intro = (r: number, sub = 0) => p.push({ k: "intro", r, sub, d: sub ? 7 : 9 });
   const board = (r: number) => p.push({ k: "board", r, d: 12 });
-  const mc = (r: number, src: string, ids: number[], d: number, rd: number) =>
+  const mc = (r: number, src: string, ids: number[], d: number, rd: number, at = -1) =>
     ids.forEach((q, i) => {
-      p.push({ k: "mc", r, src, q, perm: perm(), n: i + 1, of: ids.length, d });
-      p.push({ k: "mcR", r, src, q, from: p.length - 1, n: i + 1, of: ids.length, d: rd });
+      p.push({ k: "mc", r, src, q, perm: perm(), n: at < 0 ? i + 1 : at + 1, of: at < 0 ? ids.length : 4, d });
+      p.push({ k: "mcR", r, src, q, from: p.length - 1, n: at < 0 ? i + 1 : at + 1, of: at < 0 ? ids.length : 4, d: rd });
     });
   const order = () => shuffle(players.map((x) => x.id));
 
@@ -41,11 +41,11 @@ export function buildPlan(players: Player[]): Step[] {
   intro(3);
   const tr = pick(C.TRAPS.length, 4), fr = pick(C.FREE.length, 4);
   for (let i = 0; i < 4; i++) {
-    mc(3, "trap", [tr[i]], 16, 6);
+    mc(3, "trap", [tr[i]], 16, 6, i);
     const w = p.length;
     p.push({ k: "free", r: 3, q: fr[i], n: i + 1, of: 4, d: 45 });
-    p.push({ k: "freeV", r: 3, q: fr[i], from: w, d: 25 });
-    p.push({ k: "freeR", r: 3, q: fr[i], from: w, d: 9 });
+    p.push({ k: "freeV", r: 3, q: fr[i], from: w, n: i + 1, of: 4, d: 25 });
+    p.push({ k: "freeR", r: 3, q: fr[i], from: w, n: i + 1, of: 4, d: 9 });
   }
   board(3);
 
@@ -63,7 +63,7 @@ export function buildPlan(players: Player[]): Step[] {
     const b = p.length;
     p.push({ k: "letter", r: 5, L, n: i + 1, of: 5, d: 4 });
     for (let c = 0; c < 5; c++) p.push({ k: "word", r: 5, L, c, n: i + 1, of: 5, d: 10 });
-    p.push({ k: "wordV", r: 5, L, b: b + 1, d: 16 }, { k: "wordR", r: 5, L, b: b + 1, rev: b + 6, d: 9 });
+    p.push({ k: "wordV", r: 5, L, b: b + 1, n: i + 1, of: 5, d: 16 }, { k: "wordR", r: 5, L, b: b + 1, rev: b + 6, n: i + 1, of: 5, d: 9 });
   });
   board(5);
 
@@ -348,9 +348,9 @@ export function view(c: Ctx, me: Player, pts: Pt[]) {
       }
       case "provA": case "provB": case "provR": {
         const from = other(l), q = s.q[from], P = C.PROV[from], me0 = P[q.i];
-        Object.assign(d, { from, start: me0[0], startRead: reading(me0[0], from), startLit: me0[2] });
+        Object.assign(d, { from, begin: me0[0], startRead: reading(me0[0], from), startLit: me0[2] });
         if (s.k === "provA") d.o = q.ends.map((j: number) => ({ t: P[j][1], read: reading(P[j][1], from), lit: P[j][3] }));
-        else { d.end = me0[1]; d.endLit = me0[3]; }
+        else { d.rest = me0[1]; d.endLit = me0[3]; }
         if (s.k === "provB") d.o = q.means.map(([j, f]: number[]) => ({ t: P[j][f] }));
         if (s.k === "provR") {
           const x = at(c, s.a).find((y) => y.player === me.id)?.payload.o, y = at(c, s.b).find((z) => z.player === me.id)?.payload.o;
