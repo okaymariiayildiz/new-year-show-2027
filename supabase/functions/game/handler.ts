@@ -101,7 +101,6 @@ async function run(sql: postgres.Sql, b: Body) {
     }
     case "start":
       host(); if (!lobby) break;
-      if (c.players.length !== MAX) fail("need_7");
       if (!c.players.every((p) => p.ready || p.is_host)) fail("not_ready");
       await reset(); start(c); dirty = true; break;
     case "answer": {

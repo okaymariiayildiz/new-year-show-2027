@@ -389,16 +389,16 @@ export function Podium() {
     const iv = setInterval(() => burst(true), 2600), stop = setTimeout(() => clearInterval(iv), 19000);
     return () => { ts.forEach(clearTimeout); clearInterval(iv); clearTimeout(stop); };
   }, []);
-  const order = [list[1], list[0], list[2]].filter(Boolean), H = [128, 178, 96], mine = rank(me), champs = list.filter((p) => p.score === list[0].score);
+  const order = [list[1], list[0], list[2]].filter(Boolean), H = [178, 128, 96], mine = rank(me), champs = list.filter((p) => p.score === list[0].score);
   return (
     <Body>
       <div className="grid justify-items-center pt-1"><SparklesText className="show text-center text-[34px] text-gold" colors={{ first: "#fff", second: "#ffc83d" }}>{st >= 3 ? champs.map((p) => p.name).join(" & ") : "2027"}</SparklesText><p className="pt-1 text-xl">{st >= 3 ? champs.length > 1 ? t("Gecenin şampiyonları!", "Чемпионы вечера!") : t("Gecenin şampiyonu!", "Чемпион вечера!") : t("Sonuçlar", "Результаты")}</p></div>
-      <div className="mt-auto flex items-end justify-center gap-2 pt-8">{order.map((p, i) => { const place = i === 1 ? 0 : i === 0 ? 1 : 2, on = st >= 3 - place; return (
+      <div className="mt-auto flex items-end justify-center gap-2 pt-8">{order.map((p) => { const place = list.indexOf(p), on = st >= 3 - place; return (
         <div key={p.id} className="grid w-[31%] justify-items-center">
           <AnimatePresence>{on && <motion.div initial={{ y: -240, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 170, damping: 13 }} className="grid justify-items-center gap-1.5 pb-2">
             {place === 0 && <motion.span className="-mb-5 z-10 text-[46px]" initial={{ y: -300, rotate: 50 }} animate={{ y: 0, rotate: -8 }} transition={{ delay: 0.5, type: "spring", stiffness: 140, damping: 11 }}>👑</motion.span>}
             <Face p={p} size={place === 0 ? 88 : 66} /><span className="max-w-full truncate text-lg font-bold">{p.name}</span></motion.div>}</AnimatePresence>
-          <motion.div initial={{ height: 0 }} animate={{ height: on ? H[i] : 24 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className={cn("flex w-full flex-col items-center overflow-hidden rounded-t-2xl pt-3", ["bg-[#c9d3e6] text-[#23304d]", "bg-gold text-plum", "bg-[#d98a4e] text-[#3b1a05]"][i])}><span className="show text-[34px]">{rank(p) + 1}</span>{on && <span className="show text-lg">{p.score}</span>}</motion.div>
+          <motion.div initial={{ height: 0 }} animate={{ height: on ? H[place] : 24 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className={cn("flex w-full flex-col items-center overflow-hidden rounded-t-2xl pt-3", ["bg-gold text-plum", "bg-[#c9d3e6] text-[#23304d]", "bg-[#d98a4e] text-[#3b1a05]"][place])}><span className="show text-[34px]">{rank(p) + 1}</span>{on && <span className="show text-lg">{p.score}</span>}</motion.div>
         </div>); })}</div>
       <div className="grid gap-1.5 rounded-b-2xl bg-black/35 p-3">{list.slice(3).map((p, i) => <div key={p.id} className="flex min-h-11 items-center gap-3 text-lg"><span className="show w-6 text-center">{rank(p) + 1}</span><Face p={p} size={34} /><span className="flex-1 font-semibold">{p.name}</span><span className="show">{p.score}</span></div>)}</div>
       {st >= 4 && <motion.div initial={{ scale: 0.5, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 200, damping: 15 }} className="relative mt-4 flex items-center gap-4 rounded-[26px] bg-[#fff6df] p-4 text-[#3b1c00]"><ShineBorder borderWidth={4} duration={6} shineColor={["#ffc83d", "#e5173f"]} /><span className="text-[56px] leading-none">{AWARDS[mine][0]}</span><div><p className="text-base">{t("Senin ödülün", "Твоя награда")}</p><p className="show text-[23px]">{t(AWARDS[mine][1], AWARDS[mine][2])}</p><p className="text-lg font-bold">{me.score} {t("puan", "очков")}</p></div></motion.div>}

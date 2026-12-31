@@ -24,7 +24,6 @@ test("oda kuralları: 7 kişi sınırı, hazır olmadan başlamaz, aynı isim, y
   const h = await api({ op: "create", name: "Okay", avatar: "🦊", lang: "tr" });
   const t = [h.token];
   for (let i = 2; i <= 6; i++) t.push((await api({ op: "join", code: h.code, name: "P" + i, avatar: "🐼", lang: i % 2 ? "ru" : "tr" })).token);
-  expect((await api({ op: "start", token: h.token })).error).toBe("need_7");
   expect((await api({ op: "join", code: h.code, name: "p2", avatar: "🐼", lang: "tr" })).error).toBe("name_taken");
   t.push((await api({ op: "join", code: h.code, name: "P7", avatar: "🐼", lang: "tr" })).token);
   expect((await api({ op: "join", code: h.code, name: "P8", avatar: "🐼", lang: "tr" })).error).toBe("full");
@@ -38,12 +37,12 @@ test("oda kuralları: 7 kişi sınırı, hazır olmadan başlamaz, aynı isim, y
   expect((await api({ op: "state", token: t[1] })).error).toBe("no_session");
 });
 
-test("baştan sona tam oyun: 7 eşzamanlı oyuncu, 8 bölüm, puan defteri tutarlı", async () => {
+for (const N of [7, 3, 2, 1]) test(`baştan sona tam oyun: ${N} oyuncu, 8 bölüm, puan defteri tutarlı`, async () => {
   SCALE.v = 0.02;
   const names = ["A", "B", "C", "D", "E", "F", "G"];
   const h = await api({ op: "create", name: names[0], avatar: "🦊", lang: "tr" });
   const T = [h.token];
-  for (let i = 1; i < 7; i++) T.push((await api({ op: "join", code: h.code, name: names[i], avatar: "🐼", lang: i % 2 ? "ru" : "tr" })).token);
+  for (let i = 1; i < N; i++) T.push((await api({ op: "join", code: h.code, name: names[i], avatar: "🐼", lang: i % 2 ? "ru" : "tr" })).token);
   await Promise.all(T.map((token) => api({ op: "me", token, ready: true })));
   await api({ op: "start", token: T[0] });
   const seen = new Set<string>(); let leaks = 0, passed = false, privateAudio = 0;
@@ -69,7 +68,7 @@ test("baştan sona tam oyun: 7 eşzamanlı oyuncu, 8 bölüm, puan defteri tutar
       else if (s.k === "agent") { if (!s.pending && s.mission) await api({ op: "claim", token }); for (const c of s.claims) if (!c.own && !c.voted && c.st === "open") await api({ op: "confirm", token, id: c.id, y: true }); }
       else if (s.k === "rec" && !s.rec?.shared) {
         const r = await api({ op: "rec", token, step: s.i, mime: "audio/mp4;codecs=mp4a", data: btoa("ses" + n) });
-        if (r.step?.rec) { if ((await raw({ op: "audio", token: T[(n + 1) % 7], id: r.step.rec.id })).status === 404) privateAudio++; await api({ op: "share", token, step: s.i }); }
+        if (r.step?.rec) { if ((await raw({ op: "audio", token: T[(n + 1) % N], id: r.step.rec.id })).status === 404) privateAudio++; await api({ op: "share", token, step: s.i }); }
       }
       await Bun.sleep(4);
     }
@@ -77,15 +76,15 @@ test("baştan sona tam oyun: 7 eşzamanlı oyuncu, 8 bölüm, puan defteri tutar
   };
   const end = await Promise.all(T.map(bot));
   SCALE.v = 1;
-  expect(leaks).toBe(0); expect(privateAudio).toBeGreaterThan(0); expect(passed).toBe(true);
-  for (const k of ["1mcquiz", "2mcemoji", "3mctrap", "3freeV", "3freeR", "4votetask", "4voteRtask", "5wordV", "5wordR", "6agent", "7acttwist", "7provA", "7provB", "7provR", "7rec", "7rate", "7rateR", "8mcfinal", "8drum"]) expect([...seen]).toContain(k);
+  expect(leaks).toBe(0); if (N > 1) expect(privateAudio).toBeGreaterThan(0); expect(passed).toBe(true);
+  for (const k of ["1mcquiz", "2mcemoji", "3mctrap", "3freeV", "3freeR", "4votetask", "4voteRtask", "5wordV", "5wordR", "6agent", "7acttwist", "7provA", "7provB", "7provR", "7rec", "7rate", "7rateR", "8mcfinal", "8drum"]) if (N > 1 || !/vote|freeV|wordV|rate/.test(k)) expect([...seen]).toContain(k);
   const scores = end.map((e) => e.players.map((p: any) => p.score).join());
   expect(new Set(scores).size).toBe(1);
   const P = await sql`select * from nys.points where room = ${h.code}`;
   expect(P.reduce((n, p) => n + p.pts, 0)).toBe(end[0].players.reduce((n: number, p: any) => n + p.score, 0));
   for (const e of end[0].players) {
     const mine = P.filter((p) => p.player === e.id);
-    expect(mine.filter((p) => p.key.endsWith(":task") && p.round === 4).reduce((n, p) => n + p.pts, 0)).toBe(20);
+    expect(mine.filter((p) => p.key.endsWith(":task") && p.round === 4).reduce((n, p) => n + p.pts, 0)).toBe(N > 1 ? 20 : 0);
     expect(mine.filter((p) => p.round === 6).length).toBe(3);
     expect(mine.filter((p) => p.round === 8).reduce((n, p) => n + p.pts, 0)).toBeLessThanOrEqual(30);
   }

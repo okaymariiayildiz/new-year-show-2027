@@ -114,12 +114,15 @@ const mcItem = (s: Step, l: Lang): { q: string; o: string[]; type?: number } => 
 };
 const at = (c: Ctx, step: number) => c.answers.filter((a) => a.step === step);
 const online = (c: Ctx, not?: string) => c.players.filter((p) => p.on && p.id !== not);
+const solo = (c: Ctx) => c.players.length < 2;
 const byId = (c: Ctx, id: string) => c.players.find((p) => p.id === id);
 const missionText = (i: number, l: Lang) => C.MISSIONS[i][l === "tr" ? 0 : 1];
 
 /** Bu adım atlanmalı mı? */
 function skip(c: Ctx, i: number): boolean {
   const s = c.state.plan[i];
+  // Tek kişilik denemede oy ve değerlendirme ekranı yok.
+  if (solo(c) && ["vote", "voteR", "rate", "rateR"].includes(s.k)) return true;
   if (["prep", "act", "vote", "voteR"].includes(s.k)) {
     if (s.k === "voteR") return at(c, s.from).length === 0;
     const a = byId(c, s.actor);
@@ -204,7 +207,7 @@ function finish(c: Ctx): Pt[] {
 export type Claim = { id: number; p: string; m: number; at: number; v: Record<string, boolean>; st: "open" | "yes" | "no" };
 function settle(c: Ctx, cl: Claim): Pt[] {
   const v = Object.values(cl.v), y = v.filter(Boolean).length;
-  cl.st = y > 0 && y * 2 >= v.length ? "yes" : "no";
+  cl.st = solo(c) || (y > 0 && y * 2 >= v.length) ? "yes" : "no";
   if (cl.st === "no") return [];
   c.state.agent.pos[cl.p]++;
   return [{ player: cl.p, key: "mission:" + cl.m, step: c.state.idx, round: 6, pts: 20 }];
@@ -235,7 +238,7 @@ export function tick(c: Ctx): { changed: boolean; pts: Pt[] } {
   if (st.plan[st.idx].k === "agent") {
     for (const cl of st.agent.claims as Claim[]) {
       const voters = online(c, cl.p);
-      if (cl.st === "open" && (c.now > cl.at + 30000 * SCALE.v || (voters.length > 0 && voters.every((p) => p.id in cl.v)))) { pts.push(...settle(c, cl)); changed = true; }
+      if (cl.st === "open" && (solo(c) || c.now > cl.at + 30000 * SCALE.v || (voters.length > 0 && voters.every((p) => p.id in cl.v)))) { pts.push(...settle(c, cl)); changed = true; }
     }
   }
   if (st.plan[st.idx].k !== "end" && (c.now >= st.end + GRACE * SCALE.v || complete(c))) { pts.push(...next(c)); changed = true; }

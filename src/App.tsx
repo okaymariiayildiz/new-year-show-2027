@@ -16,7 +16,7 @@ const ERR: Record<string, [string, string]> = {
   no_room: ["Bu kodla bir oda yok. Kodu kontrol et.", "Комнаты с таким кодом нет. Проверь код."], full: ["Oda dolu: 7 oyuncu tamam.", "Комната полна: уже 7 игроков."],
   started: ["Oyun başlamış. Daha önce oynuyorsan aynı ismi yaz.", "Игра уже идёт. Если ты играл, введи то же имя."], name_taken: ["Bu isim kullanılıyor. Başka bir isim yaz. Telefonun koptuysa 15 saniye sonra yeniden dene.", "Имя занято. Выбери другое. Если связь прервалась, повтори через 15 секунд."],
   no_session: ["Oturumun kapanmış. Oda koduyla yeniden katıl.", "Сессия закрыта. Войди снова по коду."], network: ["İnternete ulaşılamıyor. Bağlantını kontrol et.", "Нет интернета. Проверь соединение."],
-  need_7: ["Başlamak için 7 oyuncu gerekiyor.", "Для старта нужно 7 игроков."], not_ready: ["Herkes hazır olmalı.", "Все должны быть готовы."], wait_lang: ["Dili bu sorudan sonra değiştirebilirsin.", "Язык можно сменить после этого вопроса."],
+  not_ready: ["Herkes hazır olmalı.", "Все должны быть готовы."], wait_lang: ["Dili bu sorudan sonra değiştirebilirsin.", "Язык можно сменить после этого вопроса."],
 };
 
 export default function App() {
@@ -63,7 +63,7 @@ function Home({ lang, setLang, t, enter, fail }: { lang: Lang; setLang: (l: Lang
       <div className="my-auto grid justify-items-center">
         <Midnight />
         <h1 className="show -mt-2 text-center text-[45px]"><span className="block">NEW YEAR</span><span className="block text-gold">SHOW 2027</span></h1>
-        <p className="pt-4 text-center text-xl">{t("7 kişi, 7 telefon, tek şampiyon", "7 игроков, 7 телефонов, один чемпион")}</p>
+        <p className="pt-4 text-center text-xl">{t("Herkesin telefonu var, şampiyon tek", "Телефон у каждого, чемпион один")}</p>
       </div>
       <div className="grid gap-4"><LangPick lang={lang} set={setLang} /><Key tone="gold" className="min-h-[72px] text-2xl" onClick={() => setMode("join")}>{t("Odaya katıl", "Войти в комнату")}</Key><Key tone="red" onClick={() => setMode("create")}>{t("Yeni oda kur", "Создать комнату")}</Key></div>
     </div>
@@ -105,7 +105,7 @@ function Lobby({ v, act, t, leave }: { v: View; act: Act; t: T; leave: () => voi
       </div>
       <Garland v={v} t={t} me={me} act={act} />
       <div className="mt-auto grid gap-3.5 pt-4"><LangPick lang={v.lang} set={(l) => void act("me", { lang: l })} />
-        {me.host ? <Key tone={n === 7 && !wait ? "gold" : "ghost"} disabled={n < 7 || wait > 0} className="min-h-[72px] text-2xl" onClick={() => void act("start")}>{n < 7 ? t(`${7 - n} oyuncu bekleniyor`, `Ждём игроков: ${7 - n}`) : wait ? t(`${wait} kişi hazır değil`, `Не готовы: ${wait}`) : t("Gösteriyi başlat!", "Начать шоу!")}</Key>
+        {me.host ? <Key tone={!wait ? "gold" : "ghost"} disabled={wait > 0} className="min-h-[72px] text-2xl" onClick={() => void act("start")}>{wait ? t(`${wait} kişi hazır değil`, `Не готовы: ${wait}`) : n > 1 ? t(`${n} kişiyle başlat!`, `Начать! Игроков: ${n}`) : t("Tek başına dene", "Попробовать одному")}</Key>
           : <Key tone={me.ready ? "green" : "gold"} className="min-h-[72px] text-2xl" onClick={() => void act("me", { ready: !me.ready })}>{me.ready ? <><Check strokeWidth={3} />{t("Hazırsın", "Ты готов")}</> : t("Hazırım", "Я готов")}</Key>}
       </div>
     </div>

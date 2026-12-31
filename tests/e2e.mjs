@@ -4,10 +4,10 @@ import { mkdirSync } from "node:fs";
 const OUT = process.env.OUT ?? "test-results"; mkdirSync(OUT, { recursive: true });
 const URL_ = process.env.APP ?? "http://localhost:5173";
 const br = await chromium.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
-const errs = { list: [], push(m) { if (!this.list.includes(m)) { this.list.push(m); console.log("HATA", m); } } }, pages = [], names = ["Okay", "Marina", "Babaanne", "Dmitri", "Elif", "Svetlana", "Can"];
+const errs = { list: [], push(m) { if (!this.list.includes(m)) { this.list.push(m); console.log("HATA", m); } } }, pages = [], names = ["Okay", "Marina", "Babaanne", "Dmitri", "Elif", "Svetlana", "Can"].slice(0, +(process.env.N ?? 7)), others = names.map((_, i) => i).slice(1);
 const signals = Array(7).fill(0);
 const small = { width: 375, height: 667 }, big = { width: 393, height: 780 };
-for (let i = 0; i < 7; i++) {
+for (let i = 0; i < names.length; i++) {
   const c = await br.newContext({ viewport: i === 2 ? small : big, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: i % 2 ? "ru-RU" : "tr-TR", permissions: ["microphone"] });
   const p = await c.newPage(); await p.addInitScript((a) => { window.__api = a; }, process.env.API ?? "/api/game"); p.on("pageerror", (e) => errs.push(names[i] + ": " + e.message)); p.on("console", (m) => m.type() === "error" && !/40\d|Failed to load/.test(m.text()) && errs.push(names[i] + " console: " + m.text().slice(0, 200)));
   p.on("websocket", (w) => w.on("framereceived", (f) => { if (String(f.payload).includes("sync")) signals[i]++; }));
@@ -23,11 +23,11 @@ const enter = async (i, code) => {
   await p.locator("button[type=submit]").tap(); await p.getByTestId("code").waitFor();
 };
 await enter(0); const code = (await pages[0].getByTestId("code").innerText()).trim();
-await Promise.all([1, 2, 3, 4, 5, 6].map((i) => enter(i, code)));
+await Promise.all(others.map((i) => enter(i, code)));
 await pages[0].waitForTimeout(700); await shot(0, "02-lobi");
-await Promise.all([1, 2, 3, 4, 5, 6].map((i) => pages[i].getByRole("button", { name: i % 2 ? "Я готов" : "Hazırım" }).tap()));
-await pages[2].waitForTimeout(500); await shot(2, "03-lobi-kucuk");
-await pages[0].getByRole("button", { name: "Gösteriyi başlat!" }).tap();
+await Promise.all(others.map((i) => pages[i].getByRole("button", { name: i % 2 ? "Я готов" : "Hazırım" }).tap()));
+const last = names.length - 1, kucuk = Math.min(2, last); await pages[kucuk].waitForTimeout(500); await shot(kucuk, "03-lobi-kucuk");
+await pages[0].getByRole("button", { name: /başlat!|Tek başına/ }).tap();
 
 // Yeniden bağlanma: 4. oyuncu oyun ortasında sayfayı yeniler
 let reloaded = false;
@@ -49,11 +49,11 @@ while (Date.now() - t0 < limit) {
   const v = await state(0); if (!v.step) continue; const s = v.step, first = s.i !== prev; prev = s.i;
   const id = `${s.r}-${s.k}${s.src ? "-" + s.src : ""}${s.sub ? "-" + s.sub : ""}`;
   if (s.r > upto) { fin = v; break; }
-  if (s.k === "end") { await pages[0].waitForTimeout(7200); await shot(0, "8-end"); await shot(2, "8-end-kucuk"); fin = v; break; }
-  if (!seen[id]) { console.log(Math.round((Date.now() - t0) / 1000) + "s", id); await pages[0].waitForTimeout(s.k === "board" ? 2400 : 650); await Promise.all([shot(0, id), shot(1, id + "-ru"), shot(2, id + "-kucuk")]); await audit(2, id); seen[id] = 1; }
+  if (s.k === "end") { await pages[0].waitForTimeout(7200); await shot(0, "8-end"); await shot(kucuk, "8-end-kucuk"); fin = v; break; }
+  if (!seen[id]) { console.log(Math.round((Date.now() - t0) / 1000) + "s", id); await pages[0].waitForTimeout(s.k === "board" ? 2400 : 650); await Promise.all([shot(0, id), shot(Math.min(1, last), id + "-ru"), shot(kucuk, id + "-kucuk")]); await audit(kucuk, id); seen[id] = 1; }
   // FAST: her türden ilk ikisi oynanır, gerisi yöneticinin "Bunu geç" komutuyla atlanır
   if (process.env.FAST && (s.n > 1 || ["intro", "mcR", "voteR", "freeR", "wordR", "provR", "rateR", "letter"].includes(s.k)) && s.r < 8) { await skip(s.i); continue; }
-  if (s.r === 2 && !reloaded) { reloaded = true; await pages[3].reload(); await pages[3].getByLabel("Меню").waitFor(); }
+  if (s.r === 2 && !reloaded && last >= 3) { reloaded = true; await pages[3].reload(); await pages[3].getByLabel("Меню").waitFor(); }
   await Promise.all(pages.map(async (p, i) => {
     if (s.k !== "agent" && s.done.includes(v.players.find((x) => x.name === names[i]).id)) return;
     const b = (tr, ru) => p.getByRole("button", { name: i % 2 ? ru : tr, exact: true });
@@ -75,6 +75,6 @@ while (Date.now() - t0 < limit) {
   }));
 }
 console.log("adım türleri:", Object.keys(seen).length, "| süre sn:", Math.round((Date.now() - t0) / 1000), "| bitti:", !!fin);
-if (fin) { console.log("puanlar:", fin.players.map((p) => p.name + " " + p.score).join(", ")); const all = await Promise.all(pages.map(async (_, i) => (await state(i)).players.map((p) => p.score).join())); console.log("7 telefonda aynı puan:", new Set(all).size === 1); }
+if (fin) { console.log("puanlar:", fin.players.map((p) => p.name + " " + p.score).join(", ")); const all = await Promise.all(pages.map(async (_, i) => (await state(i)).players.map((p) => p.score).join())); console.log("bütün telefonlarda aynı puan:", new Set(all).size === 1); }
 console.log("canlı sinyal sayısı:", signals.join()); console.log("ekran sorunları:", small_.length ? small_ : "yok"); console.log("hatalar:", errs.list.length ? errs.list : "yok");
 await br.close(); process.exit(fin && !errs.list.length ? 0 : 1);

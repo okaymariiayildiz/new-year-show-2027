@@ -1,5 +1,5 @@
 # NEW YEAR SHOW 2027
-7 kişilik Türkçe/Rusça gerçek zamanlı parti oyunu. Herkes kendi telefonundan oynar.
+7 kişiye kadar Türkçe/Rusça gerçek zamanlı parti oyunu. Herkes kendi telefonundan oynar.
 
 - `src/` telefon arayüzü (React, TypeScript, Tailwind, shadcn/ui, Magic UI, Motion, Lucide)
 - `supabase/functions/game/` oyun motoru ve API (Supabase Edge Function). Puanlar yalnızca burada hesaplanır.
