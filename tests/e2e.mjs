@@ -5,10 +5,12 @@ const OUT = process.env.OUT ?? "test-results"; mkdirSync(OUT, { recursive: true 
 const URL_ = process.env.APP ?? "http://localhost:5173";
 const br = await chromium.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
 const errs = { list: [], push(m) { if (!this.list.includes(m)) { this.list.push(m); console.log("HATA", m); } } }, pages = [], names = ["Okay", "Marina", "Babaanne", "Dmitri", "Elif", "Svetlana", "Can"];
+const signals = Array(7).fill(0);
 const small = { width: 375, height: 667 }, big = { width: 393, height: 780 };
 for (let i = 0; i < 7; i++) {
   const c = await br.newContext({ viewport: i === 2 ? small : big, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: i % 2 ? "ru-RU" : "tr-TR", permissions: ["microphone"] });
-  const p = await c.newPage(); p.on("pageerror", (e) => errs.push(names[i] + ": " + e.message)); p.on("console", (m) => m.type() === "error" && !/40\d|Failed to load/.test(m.text()) && errs.push(names[i] + " console: " + m.text().slice(0, 200)));
+  const p = await c.newPage(); await p.addInitScript((a) => { window.__api = a; }, process.env.API ?? "/api/game"); p.on("pageerror", (e) => errs.push(names[i] + ": " + e.message)); p.on("console", (m) => m.type() === "error" && !/40\d|Failed to load/.test(m.text()) && errs.push(names[i] + " console: " + m.text().slice(0, 200)));
+  p.on("websocket", (w) => w.on("framereceived", (f) => { if (String(f.payload).includes("sync")) signals[i]++; }));
   pages.push(p);
 }
 const shots = new Set();
@@ -34,9 +36,12 @@ const audit = async (i, tag) => { // dokunma alanı ve taşma denetimi
   const r = await pages[i].evaluate(() => ({ clip: (() => { const m = document.querySelector("main .scroll"); return m ? m.scrollHeight - m.clientHeight : 0; })(), over: document.documentElement.scrollWidth > innerWidth + 1, small: [...document.querySelectorAll("main button")].filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.height < 44 || r.width < 40); }).map((b) => b.innerText.slice(0, 30) || b.ariaLabel) }));
   if (r.clip > 8) console.log('   kaydırma gerekiyor', tag, r.clip + 'px'); if (r.over) small_.push(tag + ": yatay taşma"); if (process.env.V) console.log(tag, JSON.stringify(r)); if (r.small.length) small_.push(tag + ": küçük tuş " + r.small);
 };
-const state = (i) => pages[i].evaluate(async () => { const s = JSON.parse(localStorage.getItem("nys-session")); return (await fetch(window.__api ?? "/api/game", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "state", token: s.token }) })).json(); });
-const skip = (step) => pages[0].evaluate(async (step) => { const s = JSON.parse(localStorage.getItem("nys-session")); await fetch(window.__api ?? "/api/game", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "skip", token: s.token, step }) }); }, step);
-if (process.env.FROM) for (;;) { const v = await state(0); if (v.step?.r >= +process.env.FROM) break; await skip(v.step.i); } // belirli tura atla
+const state = (i) => pages[i].evaluate(async () => { const s = JSON.parse(localStorage.getItem("nys-session")); return (await fetch(window.__api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "state", token: s.token }) })).json(); });
+const skip = (step) => pages[0].evaluate(async (step) => { const s = JSON.parse(localStorage.getItem("nys-session")); await fetch(window.__api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "skip", token: s.token, step }) }); }, step);
+if (process.env.FROM) await pages[0].evaluate(async (from) => { // belirli tura atla
+  const s = JSON.parse(localStorage.getItem("nys-session")), call = async (b) => (await fetch(window.__api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: s.token, ...b }) })).json();
+  for (;;) { const v = await call({ op: "state" }); if (v.step?.r >= from) return; if (v.step) for (let i = v.step.i; i < v.step.i + 5; i++) await call({ op: "skip", step: i }); }
+}, +process.env.FROM);
 const tapIf = async (l) => { try { if (await l.count() && await l.first().isEnabled()) { await l.first().tap({ timeout: 700 }); return true; } } catch { /* ekran değişti */ } return false; };
 const t0 = Date.now(), upto = Number(process.env.TO ?? 9), limit = Number(process.env.LIMIT ?? 540) * 1000, seen = {};
 let prev = -1, fin = null;
@@ -71,5 +76,5 @@ while (Date.now() - t0 < limit) {
 }
 console.log("adım türleri:", Object.keys(seen).length, "| süre sn:", Math.round((Date.now() - t0) / 1000), "| bitti:", !!fin);
 if (fin) { console.log("puanlar:", fin.players.map((p) => p.name + " " + p.score).join(", ")); const all = await Promise.all(pages.map(async (_, i) => (await state(i)).players.map((p) => p.score).join())); console.log("7 telefonda aynı puan:", new Set(all).size === 1); }
-console.log("ekran sorunları:", small_.length ? small_ : "yok"); console.log("hatalar:", errs.list.length ? errs.list : "yok");
+console.log("canlı sinyal sayısı:", signals.join()); console.log("ekran sorunları:", small_.length ? small_ : "yok"); console.log("hatalar:", errs.list.length ? errs.list : "yok");
 await br.close(); process.exit(fin && !errs.list.length ? 0 : 1);
