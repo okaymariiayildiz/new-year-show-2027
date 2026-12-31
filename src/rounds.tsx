@@ -42,7 +42,7 @@ export function Choice() {
   const { s, t } = useG(), { mine, send } = useSend(), rev = s.k === "mcR", picked = mine?.o ?? null;
   useEffect(() => { if (rev && picked !== null && picked !== s.ok) play("bad"); /* doğruysa ScorePop çalar */ }, [s.i]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Body>
+    <Body tight>
       {s.src === "emoji" ? (
         <div className="my-auto grid justify-items-center gap-3 py-4 text-center">
           <div className="flex flex-wrap justify-center gap-1 text-[66px] leading-none">{[...new Intl.Segmenter("tr", { granularity: "grapheme" }).segment(s.q)].map((c, i) => <motion.span key={i} initial={rev ? false : { scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: i * 0.13, type: "spring", stiffness: 300, damping: 14 }}>{c.segment}</motion.span>)}</div>
@@ -116,7 +116,7 @@ export function Turn() {
   const { s, t, v, who } = useG(), { mine, send } = useSend(), me = s.actor === v.me, a = who(s.actor), twist = s.src === "twist";
   const what = twist ? <PhraseCard p={s.phrase} listen={me && s.k === "prep"} compact /> : <motion.div key={s.text} initial={{ rotateX: 90, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} className="show rounded-[28px] bg-white p-6 text-center text-[27px] text-[#4a0a12]">{s.text}</motion.div>;
   const top = (
-    <div className=cn("flex items-center justify-center gap-3", twist ? "pb-3" : "pb-5")>
+    <div className={cn("flex items-center justify-center gap-3", twist ? "pb-3" : "pb-5")}>
       <motion.div animate={s.k === "act" ? { rotate: [-5, 5, -5] } : {}} transition={{ repeat: Infinity, duration: 0.9 }}><Face p={a} size={twist ? 58 : 72} /></motion.div>
       <div><p className="show text-[27px]">{me ? (s.k === "prep" || s.k === "act" ? t("Sıra sende!", "Твой ход!") : t("Sahne senindi", "Ты выступил")) : a.name}</p><p className="text-lg text-white/80">{s.k === "prep" ? t("Hazırlanıyor", "Готовится") : s.k === "act" ? (twist ? t("3 kez söylüyor", "Говорит 3 раза") : t("Sahnede", "На сцене")) : s.k === "vote" ? t("Karar zamanı", "Время решать") : t("Sonuç", "Результат")}</p></div>
     </div>
@@ -389,18 +389,18 @@ export function Podium() {
     const iv = setInterval(() => burst(true), 2600), stop = setTimeout(() => clearInterval(iv), 19000);
     return () => { ts.forEach(clearTimeout); clearInterval(iv); clearTimeout(stop); };
   }, []);
-  const order = [list[1], list[0], list[2]].filter(Boolean), H = [128, 178, 96], mine = rank(me);
+  const order = [list[1], list[0], list[2]].filter(Boolean), H = [128, 178, 96], mine = rank(me), champs = list.filter((p) => p.score === list[0].score);
   return (
     <Body>
-      <div className="grid justify-items-center pt-1"><SparklesText className="show text-center text-[34px] text-gold" colors={{ first: "#fff", second: "#ffc83d" }}>{st >= 3 ? list[0].name : "2027"}</SparklesText><p className="pt-1 text-xl">{st >= 3 ? t("Gecenin şampiyonu!", "Чемпион вечера!") : t("Sonuçlar", "Результаты")}</p></div>
+      <div className="grid justify-items-center pt-1"><SparklesText className="show text-center text-[34px] text-gold" colors={{ first: "#fff", second: "#ffc83d" }}>{st >= 3 ? champs.map((p) => p.name).join(" & ") : "2027"}</SparklesText><p className="pt-1 text-xl">{st >= 3 ? champs.length > 1 ? t("Gecenin şampiyonları!", "Чемпионы вечера!") : t("Gecenin şampiyonu!", "Чемпион вечера!") : t("Sonuçlar", "Результаты")}</p></div>
       <div className="mt-auto flex items-end justify-center gap-2 pt-8">{order.map((p, i) => { const place = i === 1 ? 0 : i === 0 ? 1 : 2, on = st >= 3 - place; return (
         <div key={p.id} className="grid w-[31%] justify-items-center">
           <AnimatePresence>{on && <motion.div initial={{ y: -240, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 170, damping: 13 }} className="grid justify-items-center gap-1.5 pb-2">
             {place === 0 && <motion.span className="-mb-5 z-10 text-[46px]" initial={{ y: -300, rotate: 50 }} animate={{ y: 0, rotate: -8 }} transition={{ delay: 0.5, type: "spring", stiffness: 140, damping: 11 }}>👑</motion.span>}
             <Face p={p} size={place === 0 ? 88 : 66} /><span className="max-w-full truncate text-lg font-bold">{p.name}</span></motion.div>}</AnimatePresence>
-          <motion.div initial={{ height: 0 }} animate={{ height: on ? H[i] : 24 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className={cn("grid w-full place-content-start justify-items-center overflow-hidden rounded-t-2xl pt-3", ["bg-[#c9d3e6] text-[#23304d]", "bg-gold text-plum", "bg-[#d98a4e] text-[#3b1a05]"][i])}><span className="show text-[34px]">{place + 1}</span>{on && <span className="show text-lg">{p.score}</span>}</motion.div>
+          <motion.div initial={{ height: 0 }} animate={{ height: on ? H[i] : 24 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className={cn("flex w-full flex-col items-center overflow-hidden rounded-t-2xl pt-3", ["bg-[#c9d3e6] text-[#23304d]", "bg-gold text-plum", "bg-[#d98a4e] text-[#3b1a05]"][i])}><span className="show text-[34px]">{rank(p) + 1}</span>{on && <span className="show text-lg">{p.score}</span>}</motion.div>
         </div>); })}</div>
-      <div className="grid gap-1.5 rounded-b-2xl bg-black/35 p-3">{list.slice(3).map((p, i) => <div key={p.id} className="flex min-h-11 items-center gap-3 text-lg"><span className="show w-6 text-center">{i + 4}</span><Face p={p} size={34} /><span className="flex-1 font-semibold">{p.name}</span><span className="show">{p.score}</span></div>)}</div>
+      <div className="grid gap-1.5 rounded-b-2xl bg-black/35 p-3">{list.slice(3).map((p, i) => <div key={p.id} className="flex min-h-11 items-center gap-3 text-lg"><span className="show w-6 text-center">{rank(p) + 1}</span><Face p={p} size={34} /><span className="flex-1 font-semibold">{p.name}</span><span className="show">{p.score}</span></div>)}</div>
       {st >= 4 && <motion.div initial={{ scale: 0.5, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 200, damping: 15 }} className="relative mt-4 flex items-center gap-4 rounded-[26px] bg-[#fff6df] p-4 text-[#3b1c00]"><ShineBorder borderWidth={4} duration={6} shineColor={["#ffc83d", "#e5173f"]} /><span className="text-[56px] leading-none">{AWARDS[mine][0]}</span><div><p className="text-base">{t("Senin ödülün", "Твоя награда")}</p><p className="show text-[23px]">{t(AWARDS[mine][1], AWARDS[mine][2])}</p><p className="text-lg font-bold">{me.score} {t("puan", "очков")}</p></div></motion.div>}
       <p className="show py-5 text-center text-[21px]">{t("Mutlu yıllar!", "С Новым годом!")} 🎄</p>
       {me.host && st >= 4 && <Key tone="red" onClick={() => void act("again")}><RotateCcw />{t("Yeniden oyna", "Сыграть ещё раз")}</Key>}
