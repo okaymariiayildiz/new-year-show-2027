@@ -291,7 +291,7 @@ export function Recorder({ token }: { token: string }) {
       if (dead.current) { m.getTracks().forEach((x) => x.stop()); return; }
       stream.current = m;
       try { const c = new AudioContext(); ac.current = c; const a = c.createAnalyser(); a.fftSize = 512; c.createMediaStreamSource(m).connect(a); setAn(a); } catch { /* dalga görünmezse kayıt yine çalışır */ }
-      const mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((x) => MediaRecorder.isTypeSupported(x));
+      const mime = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((x) => MediaRecorder.isTypeSupported(x));
       const r = new MediaRecorder(m, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 64000 }), chunks: Blob[] = [];
       r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
       r.onstop = async () => {
