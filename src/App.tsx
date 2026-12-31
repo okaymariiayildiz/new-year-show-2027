@@ -1,7 +1,7 @@
 import { Component, useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, Copy, Crown, LogOut, Menu, Pause, Play, Share2, SkipForward, Volume2, VolumeX, WifiOff, X } from "lucide-react";
+import { Check, Copy, Crown, LogOut, Menu, Pause, Play, Share2, FastForward, SkipForward, Volume2, VolumeX, WifiOff, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -169,13 +169,15 @@ class Guard extends Component<{ children: ReactNode; retry: string }, { bad: boo
   render() { return this.state.bad ? <div className="m-auto px-6"><Key tone="gold" onClick={() => this.setState({ bad: false })}>{this.props.retry}</Key></div> : this.props.children; }
 }
 function GameMenu({ v, me, act, t }: { v: View; me: P; act: Act; t: T }) {
-  const [open, setOpen] = useState(false), s = v.step!;
+  const [open, setOpen] = useState(false), [sure, setSure] = useState(false), s = v.step!;
+  useEffect(() => setSure(false), [open, s.r]);
   return (
     <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><button aria-label={t("Menü", "Меню")} className="grid size-12 shrink-0 place-items-center rounded-full bg-black/30 active:scale-90"><Menu className="size-6" /></button></DialogTrigger>
       <DialogContent showCloseButton={false} className="max-h-[88dvh] gap-4 overflow-y-auto rounded-[28px] border-0 bg-[#22104f] p-5"><DialogHeader><DialogTitle className="show text-2xl">{t(ROUNDS[s.r][1], ROUNDS[s.r][2])}</DialogTitle><DialogDescription className="text-lg">{t("Oda kodu", "Код комнаты")}: <b className="text-gold">{v.code}</b></DialogDescription></DialogHeader>
         <LangPick lang={v.lang} set={(l) => void act("me", { lang: l })} />
         <div className="grid gap-1.5">{[...v.players].sort((a, b) => b.score - a.score).map((p) => <div key={p.id} className="flex items-center gap-3 text-lg"><Face p={p} size={34} /><span className="flex-1 truncate font-semibold">{p.name}{p.host && <Crown className="mb-1 ml-1.5 inline size-4 fill-gold text-gold" />}</span>{!p.on && <WifiOff className="size-5 text-white/60" />}<span className="show">{p.score}</span></div>)}</div>
-        {me.host && s.k !== "end" && <div className="grid grid-cols-2 gap-2.5"><Key tone="gold" className="text-lg" onClick={() => { void act("pause"); setOpen(false); }}><Pause className="fill-current" />{t("Mola ver", "Пауза")}</Key><Key tone="ghost" className="text-lg" onClick={() => { void act("skip", { step: s.i }); setOpen(false); }}><SkipForward />{t("Bunu geç", "Пропустить")}</Key></div>}
+        {me.host && s.k !== "end" && <div className="grid grid-cols-2 gap-2.5"><Key tone="gold" className="text-lg" onClick={() => { void act("pause"); setOpen(false); }}><Pause className="fill-current" />{t("Mola ver", "Пауза")}</Key><Key tone="ghost" className="text-lg" onClick={() => { void act("skip", { step: s.i }); setOpen(false); }}><SkipForward />{t("Bunu geç", "Пропустить")}</Key>
+          <Key tone="ghost" className={cn("col-span-2 text-lg", sure && "bg-xred! text-white!")} onClick={() => { if (!sure) { setSure(true); return; } void act("skipround", { step: s.i }); setOpen(false); }}><FastForward />{sure ? t("Emin misin? Atlamak için yine bas", "Точно? Нажми ещё раз") : t("Bölümü atla", "Пропустить раунд")}</Key></div>}
         <Key tone="ghost" onClick={() => setOpen(false)}>{t("Oyuna dön", "Вернуться в игру")}</Key>
       </DialogContent></Dialog>
   );

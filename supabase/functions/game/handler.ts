@@ -1,5 +1,5 @@
 import type postgres from "npm:postgres@3.4.7";
-import { accept, type Answer, claim, confirm, type Ctx, MAX, next, type Player, type Pt, type Rec, start, type State, tick, view } from "./engine.ts";
+import { accept, type Answer, claim, confirm, type Ctx, jump, MAX, next, type Player, type Pt, type Rec, start, type State, tick, view } from "./engine.ts";
 
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization, apikey, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { ...cors, "content-type": "application/json", "cache-control": "no-store" } });
@@ -132,6 +132,9 @@ async function run(sql: postgres.Sql, b: Body) {
     case "skip":
       host(); if (lobby || st.paused || step.k === "end" || b.step !== st.idx) break;
       await addPoints(sql, code, next(c)); dirty = true; break;
+    case "skipround":
+      host(); if (lobby || st.paused || step.k === "end" || b.step !== st.idx) break;
+      await addPoints(sql, code, jump(c)); dirty = true; break;
     case "again":
       host(); if (lobby || step.k !== "end") break;
       await reset(); c.state = { idx: -1, plan: [], start: 0, end: 0 };
@@ -159,7 +162,7 @@ async function run(sql: postgres.Sql, b: Body) {
   if (await passHost(sql, c, false)) dirty = true;
   // Ses kayıtları yalnızca ilgili turda yaşar.
   const cur = c.state.plan[c.state.idx];
-  if (cur && c.recs.length && cur.r === 7 && cur.k === "board") { await sql`delete from nys.recordings where room = ${code}`; c.recs = []; }
+  if (cur && c.recs.length && (cur.r > 7 || (cur.r === 7 && cur.k === "board"))) { await sql`delete from nys.recordings where room = ${code}`; c.recs = []; }
   if (dirty) await save(sql, code, c);
   return { code, ...view(c, me, await points(sql, code)) };
 }

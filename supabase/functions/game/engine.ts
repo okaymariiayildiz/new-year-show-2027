@@ -230,6 +230,12 @@ export function next(c: Ctx): Pt[] {
   enter(c, i);
   return pts;
 }
+/** Bölümün kalanını atla: sıradaki tanıtım ekranına, finaldeyse sonuç ekranına geç. O ana kadarki puanlar korunur. */
+export function jump(c: Ctx): Pt[] {
+  const from = c.state.idx, pts = finish(c);
+  enter(c, c.state.plan.findIndex((x, i) => i > from && ["intro", "drum", "end"].includes(x.k)));
+  return pts;
+}
 /** Zaman dolduysa veya herkes cevapladıysa ilerlet. true: durum değişti. */
 export function tick(c: Ctx): { changed: boolean; pts: Pt[] } {
   const st = c.state, pts: Pt[] = [];
