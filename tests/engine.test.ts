@@ -99,7 +99,8 @@ test("bölümü atla: yalnız yönetici, sıradaki bölüme geçer, puanlar kal�
   await api({ op: "me", token: g.token, ready: true });
   let v = await api({ op: "start", token: h.token }); const seen = [];
   expect((await api({ op: "skipround", token: g.token, step: v.step.i })).error).toBe("not_host");
-  v = await api({ op: "skip", token: h.token, step: v.step.i });
+  expect(v.step.r).toBe(7);
+  while (v.step.k !== "provA") v = await api({ op: "skip", token: h.token, step: v.step.i });
   await Promise.all([0, 1, 2, 3].slice(0, 2).map((o, i) => api({ op: "answer", token: [h.token, g.token][i], step: v.step.i, p: { o } })));
   v = await api({ op: "state", token: h.token }); const before = v.players.map((p: any) => p.score).join();
   for (let n = 0; n < 12 && v.step.k !== "end"; n++) {
@@ -108,7 +109,7 @@ test("bölümü atla: yalnız yönetici, sıradaki bölüme geçer, puanlar kal�
     expect((await api({ op: "skipround", token: h.token, step: old })).step.i).toBe(v.step.i); // çift basış ikinci bölümü atlamaz
     seen.push(v.step.r + v.step.k + (v.step.sub || ""));
   }
-  expect(seen).toEqual(["2intro", "3intro", "4intro", "5intro", "6intro", "7intro1", "7intro2", "7intro3", "8intro", "8drum", "8end"]);
+  expect(seen).toEqual(["7intro3", "2intro", "3intro", "4intro", "5intro", "6intro", "1intro", "8intro", "8drum", "8end"]);
   expect(v.players.map((p: any) => p.score).join()).toBe(before);
   expect((await sql`select 1 from nys.recordings where room = ${h.code}`).length).toBe(0);
 });

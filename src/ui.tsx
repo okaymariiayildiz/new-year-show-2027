@@ -22,6 +22,8 @@ export const ROUNDS: [string, string, string, string, string][] = [
   ["🗣️", "Türk-Rus dil savaşı", "Битва языков", "Türkler Rusça, Ruslar Türkçe konuşuyor!", "Русские говорят по-турецки, турки — по-русски!"],
   ["🏆", "Büyük final", "Большой финал", "Son 3 soru. Her doğru cevap 10 puan.", "Последние 3 вопроса. Каждый верный ответ — 10 очков."],
 ];
+/** Oynanış sırası (bölüm kimlikleri) */
+export const ORDER = [7, 2, 3, 4, 5, 6, 1, 8];
 export const SUBS: [string, string, string, string, string][] = [
   ["", "", "", "", ""],
   ["👅", "Tekerleme", "Скороговорки", "Karşı dilde bir tekerlemeyi üç kez söyle. 20 puan.", "Скажи скороговорку на другом языке три раза. 20 очков."],

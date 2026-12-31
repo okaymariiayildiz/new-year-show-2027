@@ -5,6 +5,7 @@ const OUT = process.env.OUT ?? "test-results"; mkdirSync(OUT, { recursive: true 
 const URL_ = process.env.APP ?? "http://localhost:5173";
 const br = await chromium.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
 const errs = { list: [], push(m) { if (!this.list.includes(m)) { this.list.push(m); console.log("HATA", m); } } }, pages = [], names = ["Okay", "Marina", "Babaanne", "Dmitri", "Elif", "Svetlana", "Can"].slice(0, +(process.env.N ?? 7)), others = names.map((_, i) => i).slice(1);
+const ORDER = [7, 2, 3, 4, 5, 6, 1, 8], pos = (r) => { const i = ORDER.indexOf(r); return i < 0 ? 99 : i; };
 const signals = Array(7).fill(0);
 const small = { width: 375, height: 667 }, big = { width: 393, height: 780 };
 for (let i = 0; i < names.length; i++) {
@@ -38,21 +39,21 @@ const audit = async (i, tag) => { // dokunma alanı ve taşma denetimi
 };
 const state = (i) => pages[i].evaluate(async () => { const s = JSON.parse(localStorage.getItem("nys-session")); return (await fetch(window.__api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "state", token: s.token }) })).json(); });
 const skip = (step) => pages[0].evaluate(async (step) => { const s = JSON.parse(localStorage.getItem("nys-session")); await fetch(window.__api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "skip", token: s.token, step }) }); }, step);
-if (process.env.FROM) await pages[0].evaluate(async (from) => { // belirli tura atla
+if (process.env.FROM) await pages[0].evaluate(async ([from, order]) => { // belirli tura atla
   const s = JSON.parse(localStorage.getItem("nys-session")), call = async (b) => (await fetch(window.__api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: s.token, ...b }) })).json();
-  for (;;) { const v = await call({ op: "state" }); if (v.step?.r >= from) return; if (v.step) for (let i = v.step.i; i < v.step.i + 5; i++) await call({ op: "skip", step: i }); }
-}, +process.env.FROM);
+  for (;;) { const v = await call({ op: "state" }); if (v.step && order.indexOf(v.step.r) >= from) return; if (v.step) for (let i = v.step.i; i < v.step.i + 5; i++) await call({ op: "skip", step: i }); }
+}, [pos(+process.env.FROM), ORDER]);
 const tapIf = async (l) => { try { if (await l.count() && await l.first().isEnabled()) { await l.first().tap({ timeout: 700 }); return true; } } catch { /* ekran değişti */ } return false; };
 const t0 = Date.now(), upto = Number(process.env.TO ?? 9), limit = Number(process.env.LIMIT ?? 540) * 1000, seen = {};
 let prev = -1, fin = null;
 while (Date.now() - t0 < limit) {
   const v = await state(0); if (!v.step) continue; const s = v.step, first = s.i !== prev; prev = s.i;
   const id = `${s.r}-${s.k}${s.src ? "-" + s.src : ""}${s.sub ? "-" + s.sub : ""}`;
-  if (s.r > upto) { fin = v; break; }
+  if (pos(s.r) > pos(upto)) { fin = v; break; }
   if (s.k === "end") { await pages[0].waitForTimeout(7200); await shot(0, "8-end"); await shot(kucuk, "8-end-kucuk"); fin = v; break; }
   if (!seen[id]) { console.log(Math.round((Date.now() - t0) / 1000) + "s", id); await pages[0].waitForTimeout(s.k === "board" ? 2400 : 650); await Promise.all([shot(0, id), shot(Math.min(1, last), id + "-ru"), shot(kucuk, id + "-kucuk")]); await audit(kucuk, id); seen[id] = 1; }
   // FAST: her türden ilk ikisi oynanır, gerisi yöneticinin "Bunu geç" komutuyla atlanır
-  if (process.env.FAST && (s.n > 1 || ["intro", "mcR", "voteR", "freeR", "wordR", "provR", "rateR", "letter"].includes(s.k)) && s.r < 8) { await skip(s.i); continue; }
+  if (process.env.FAST && (s.n > 1 || ["intro", "mcR", "voteR", "freeR", "wordR", "provR", "rateR", "letter"].includes(s.k)) && s.r !== 8) { await skip(s.i); continue; }
   if (s.r === 2 && !reloaded && last >= 3) { reloaded = true; await pages[3].reload(); await pages[3].getByLabel("Меню").waitFor(); }
   await Promise.all(pages.map(async (p, i) => {
     if (s.k !== "agent" && s.done.includes(v.players.find((x) => x.name === names[i]).id)) return;

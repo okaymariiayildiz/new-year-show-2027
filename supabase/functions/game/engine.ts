@@ -35,7 +35,30 @@ export function buildPlan(players: Player[]): Step[] {
     });
   const order = () => shuffle(players.map((x) => x.id));
 
-  intro(1); mc(1, "quiz", pick(C.QUIZ.length, 20), 14, 5); board(1);
+  // Sıra: dil savaşı (7) başta, hızlı bilgi (1) finalden hemen önce. Numaralar bölümün kimliğidir.
+  intro(7, 1);
+  const tw = { tr: shuffle([...C.TWIST.tr.keys()]), ru: shuffle([...C.TWIST.ru.keys()]) };
+  order().forEach((id, i) => {
+    const g = { r: 7, src: "twist", actor: id, q: { tr: tw.tr[i], ru: tw.ru[i] }, n: i + 1, of: players.length };
+    const b = p.length;
+    p.push({ k: "prep", ...g, d: 15 }, { k: "act", ...g, prep: b, d: 25 }, { k: "vote", ...g, prep: b, d: 14 }, { k: "voteR", ...g, from: b + 2, prep: b, d: 5 });
+  });
+  intro(7, 2);
+  const pv = { tr: pick(C.PROV.tr.length, 5), ru: pick(C.PROV.ru.length, 5) };
+  for (let i = 0; i < 5; i++) {
+    const q = { tr: provQ("tr", pv.tr[i]), ru: provQ("ru", pv.ru[i]) };
+    const b = p.length;
+    p.push({ k: "provA", r: 7, q, n: i + 1, of: 5, d: 20 }, { k: "provB", r: 7, q, n: i + 1, of: 5, d: 18 }, { k: "provR", r: 7, q, a: b, b: b + 1, n: i + 1, of: 5, d: 9 });
+  }
+  intro(7, 3);
+  const vo = { tr: shuffle([...C.VOICE.tr.keys()]), ru: shuffle([...C.VOICE.ru.keys()]) };
+  const rec = p.length;
+  const vq = Object.fromEntries(players.map((x, i) => [x.id, { tr: vo.tr[i], ru: vo.ru[i] }]));
+  p.push({ k: "rec", r: 7, q: vq, d: 80 });
+  order().forEach((id, i) => p.push({ k: "rate", r: 7, actor: id, rec, q: vq[id], n: i + 1, of: players.length, d: 25 }));
+  p.push({ k: "rateR", r: 7, rec, d: 10 });
+  board(7);
+
   intro(2); mc(2, "emoji", pick(C.EMOJI.length, 18), 15, 5); board(2);
 
   intro(3);
@@ -72,28 +95,7 @@ export function buildPlan(players: Player[]): Step[] {
   p.push({ k: "agent", r: 6, d: 420, deal: Object.fromEntries(players.map((x, i) => [x.id, ms.slice(i * 3, i * 3 + 3)])) });
   board(6);
 
-  intro(7, 1);
-  const tw = { tr: shuffle([...C.TWIST.tr.keys()]), ru: shuffle([...C.TWIST.ru.keys()]) };
-  order().forEach((id, i) => {
-    const g = { r: 7, src: "twist", actor: id, q: { tr: tw.tr[i], ru: tw.ru[i] }, n: i + 1, of: players.length };
-    const b = p.length;
-    p.push({ k: "prep", ...g, d: 15 }, { k: "act", ...g, prep: b, d: 25 }, { k: "vote", ...g, prep: b, d: 14 }, { k: "voteR", ...g, from: b + 2, prep: b, d: 5 });
-  });
-  intro(7, 2);
-  const pv = { tr: pick(C.PROV.tr.length, 5), ru: pick(C.PROV.ru.length, 5) };
-  for (let i = 0; i < 5; i++) {
-    const q = { tr: provQ("tr", pv.tr[i]), ru: provQ("ru", pv.ru[i]) };
-    const b = p.length;
-    p.push({ k: "provA", r: 7, q, n: i + 1, of: 5, d: 20 }, { k: "provB", r: 7, q, n: i + 1, of: 5, d: 18 }, { k: "provR", r: 7, q, a: b, b: b + 1, n: i + 1, of: 5, d: 9 });
-  }
-  intro(7, 3);
-  const vo = { tr: shuffle([...C.VOICE.tr.keys()]), ru: shuffle([...C.VOICE.ru.keys()]) };
-  const rec = p.length;
-  const vq = Object.fromEntries(players.map((x, i) => [x.id, { tr: vo.tr[i], ru: vo.ru[i] }]));
-  p.push({ k: "rec", r: 7, q: vq, d: 80 });
-  order().forEach((id, i) => p.push({ k: "rate", r: 7, actor: id, rec, q: vq[id], n: i + 1, of: players.length, d: 25 }));
-  p.push({ k: "rateR", r: 7, rec, d: 10 });
-  board(7);
+  intro(1); mc(1, "quiz", pick(C.QUIZ.length, 12), 12, 5); board(1);
 
   intro(8); mc(8, "final", pick(C.FINAL.length, 3), 14, 5);
   p.push({ k: "drum", r: 8, d: 6 }, { k: "end", r: 8, d: 1e6 });

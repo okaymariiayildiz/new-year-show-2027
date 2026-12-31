@@ -7,7 +7,7 @@ import { NumberTicker } from "@/components/magicui/number-ticker";
 import { Ripple } from "@/components/magicui/ripple";
 import { ShineBorder } from "@/components/magicui/shine-border";
 import { SparklesText } from "@/components/magicui/sparkles-text";
-import { burst, Cloth, Crew, Face, Gain, GainRow, Key, Options, ROUNDS, SUBS, useG } from "./ui";
+import { burst, Cloth, Crew, Face, Gain, GainRow, Key, Options, ORDER, ROUNDS, SUBS, useG } from "./ui";
 import { play, speak } from "./sound";
 import { audioUrl, serverNow } from "./game";
 
@@ -23,7 +23,7 @@ function useSend() {
 
 export function Intro() {
   const { s, t } = useG(), x = s.sub ? SUBS[s.sub] : ROUNDS[s.r];
-  useEffect(() => play(s.r === 1 ? "start" : s.r === 6 ? "secret" : "round"), [s.r, s.sub]);
+  useEffect(() => play(s.sub === 1 ? "start" : s.r === 6 ? "secret" : "round"), [s.r, s.sub]);
   const anim: Record<number, TargetAndTransition> = { 1: { scale: [0, 1.5, 1], rotate: [0, -12, 0] }, 2: { x: [-220, 90, 0], rotate: [0, 30, 0] }, 3: { y: [-300, 0, -50, 0], rotate: [0, 0, 14, 0] }, 4: { scale: [0, 1], rotate: [720, 0] }, 5: { rotateX: [180, 0], scale: [0.4, 1] }, 6: { opacity: [0, 0.2, 0, 1], scale: [1.6, 1] }, 7: { scale: [0, 1.2, 1] }, 8: { y: [260, -20, 0], scale: [0.5, 1.15, 1] } };
   return (
     <Body center>
@@ -31,7 +31,7 @@ export function Intro() {
         <motion.div className="text-[112px] leading-none" animate={anim[s.r]} transition={{ duration: 0.9, ease: "easeOut" }}>{x[0]}</motion.div>
         <motion.h1 className="show text-[42px] text-show" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.35, type: "spring", stiffness: 260, damping: 16 }}>{t(x[1], x[2])}</motion.h1>
         <p className="max-w-[24ch] text-[22px] leading-snug">{t(x[3], x[4])}</p>
-        {!s.sub && <div className="flex gap-2 pt-2" aria-hidden>{Array.from({ length: 8 }, (_, i) => <span key={i} className={cn("h-2.5 rounded-full", i + 1 === s.r ? "w-8 bg-show" : i + 1 < s.r ? "w-2.5 bg-white/70" : "w-2.5 bg-white/25")} />)}</div>}
+        {<div className="flex gap-2 pt-2" aria-hidden>{ORDER.map((r, i) => <span key={r} className={cn("h-2.5 rounded-full", r === s.r ? "w-8 bg-show" : i < ORDER.indexOf(s.r) ? "w-2.5 bg-white/70" : "w-2.5 bg-white/25")} />)}</div>}
       </div>
     </Body>
   );
